@@ -8,7 +8,8 @@ Reads the triggering event from GITHUB_EVENT_PATH; event text is never interpola
 shell, and mentions are disabled, so issue titles cannot ping @everyone or run commands.
 Secrets: DISCORD_WEBHOOK_RELEASES (releases) and DISCORD_WEBHOOK_ISSUES (issues; falls back
 to the releases webhook). Pre-releases are skipped unless PRERELEASES=1 (then they are posted
-marked as a dev build). A missing webhook is reported and skipped, never a failure.
+marked as a dev build: PRERELEASE_LABEL and PRERELEASE_FOOTER change that text). A missing
+webhook is reported and skipped, never a failure.
 Local preview: python discord_notify.py --print EVENT_NAME EVENT.json
 """
 import json, os, re, sys, urllib.error, urllib.request
@@ -68,8 +69,8 @@ def release_message(event):
     embed = {'title': f'{name} is out', 'url': r['html_url'], 'color': 0x9B6BD6 if pre else 0xF0A04B,
              'description': (text + '\n\n' if text else '') + f"[Full release notes]({r['html_url']})", 'fields': fields}
     if pre:
-        embed['author'] = {'name': 'Dev build (pre-release)'}
-        embed['footer'] = {'text': 'Work in progress. For everyday prints, use the latest release.'}
+        embed['author'] = {'name': os.environ.get('PRERELEASE_LABEL') or 'Dev build (pre-release)'}
+        embed['footer'] = {'text': os.environ.get('PRERELEASE_FOOTER') or 'Work in progress. For everyday prints, use the latest release.'}
     return 'DISCORD_WEBHOOK_RELEASES', {'embeds': [embed]}
 
 def issue_message(event):
